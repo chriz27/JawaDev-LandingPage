@@ -1,35 +1,12 @@
 import { cache, Suspense } from "react";
 import type { Metadata } from "next";
-import {
-  Instrument_Sans,
-  Red_Hat_Text,
-  Source_Code_Pro,
-} from "next/font/google";
 import { RouteTransitionLoader } from "@/components/ui/RouteTransitionLoader";
 import { getDb } from "@/lib/db";
 import { appEnv } from "@/lib/env";
 import "./globals.css";
 
-const redHatText = Red_Hat_Text({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-red-hat-text",
-  display: "swap",
-});
-
-const instrumentSans = Instrument_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-instrument-sans",
-  display: "swap",
-});
-
-const sourceCodePro = Source_Code_Pro({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-source-code-pro",
-  display: "swap",
-});
+const GOOGLE_FONTS_STYLESHEET =
+  "https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Text:wght@500;600;700&family=Source+Code+Pro:wght@400;500;600&display=swap";
 
 const getSeoSettingsMap = cache(async (): Promise<Map<string, string>> => {
   const map = new Map<string, string>();
@@ -170,12 +147,15 @@ export default async function RootLayout({
   };
 
   return (
-    <html
-      lang="id"
-      suppressHydrationWarning
-      className={`${redHatText.variable} ${instrumentSans.variable} ${sourceCodePro.variable}`}
-    >
+    <html lang="id" suppressHydrationWarning>
       <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        <link rel="stylesheet" href={GOOGLE_FONTS_STYLESHEET} />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         {enableJsonLd ? (
           <script

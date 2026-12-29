@@ -7,6 +7,10 @@
  * Sumber: references/stitch_jawadev_portfolio_website/jawadev_design_system.md
  * ============================================================================ */
 :root {
+  --font-red-hat-text: "Red Hat Text";
+  --font-instrument-sans: "Instrument Sans";
+  --font-source-code-pro: "Source Code Pro";
+
   --jawa-navy: #0a1f44;
   --arya-cobalt: #1d63ed;
 
