@@ -1,0 +1,205 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ============================================================================
+ * JawaDev Design System Tokens
+ * Sumber: references/stitch_jawadev_portfolio_website/jawadev_design_system.md
+ * ============================================================================ */
+:root {
+  --jawa-navy: #0a1f44;
+  --arya-cobalt: #1d63ed;
+
+  --status-release: #0f766e;
+  --status-release-bg: #ccfbf1;
+  --status-progress: #b45309;
+  --status-progress-bg: #fef3c7;
+  --status-update: #1d4ed8;
+  --status-update-bg: #dbeafe;
+  --status-plan: #334155;
+  --status-plan-bg: #e2e8f0;
+
+  --primary: #0a1f44;
+  --on-primary: #ffffff;
+  --primary-container: #d9e2ff;
+  --on-primary-container: #041a3f;
+
+  --secondary: #1d63ed;
+  --on-secondary: #ffffff;
+  --secondary-container: #dbe1ff;
+  --on-secondary-container: #00184a;
+
+  --tertiary: #835333;
+  --on-tertiary: #ffffff;
+  --error: #ba1a1a;
+  --on-error: #ffffff;
+  --error-container: #ffdad6;
+  --on-error-container: #93000a;
+
+  --background: #fbf8fc;
+  --on-background: #1b1b1e;
+  --surface: #fbf8fc;
+  --surface-bright: #ffffff;
+  --surface-container-lowest: #ffffff;
+  --surface-container-low: #f5f3f7;
+  --surface-container: #efedf1;
+  --surface-container-high: #e9e7eb;
+  --surface-container-highest: #e4e2e5;
+  --on-surface: #1b1b1e;
+  --surface-variant: #e1e2eb;
+  --on-surface-variant: #44464e;
+  --outline: #75777f;
+  --outline-variant: #c5c6cf;
+}
+
+.dark {
+  --primary: #b4c6f4;
+  --on-primary: #041a3f;
+  --primary-container: #1d2f55;
+  --on-primary-container: #d9e2ff;
+
+  --secondary: #b3c5ff;
+  --on-secondary: #002a76;
+  --secondary-container: #003fa5;
+  --on-secondary-container: #dbe1ff;
+
+  --tertiary: #f8b992;
+  --on-tertiary: #4d260a;
+  --error: #ffb4ab;
+  --on-error: #690005;
+  --error-container: #93000a;
+  --on-error-container: #ffdad6;
+
+  --background: #131316;
+  --on-background: #e4e2e5;
+  --surface: #131316;
+  --surface-bright: #39393c;
+  --surface-container-lowest: #0d0e11;
+  --surface-container-low: #1b1b1e;
+  --surface-container: #1f1f22;
+  --surface-container-high: #292a2d;
+  --surface-container-highest: #343438;
+  --on-surface: #e4e2e5;
+  --surface-variant: #44464e;
+  --on-surface-variant: #c5c6cf;
+  --outline: #8f9099;
+  --outline-variant: #44464e;
+}
+
+@theme inline {
+  --font-heading: var(--font-red-hat-text), system-ui, sans-serif;
+  --font-sans: var(--font-instrument-sans), system-ui, sans-serif;
+  --font-mono: var(--font-source-code-pro), ui-monospace, monospace;
+
+  --color-jawa-navy: var(--jawa-navy);
+  --color-arya-cobalt: var(--arya-cobalt);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-primary-container: var(--primary-container);
+  --color-on-primary-container: var(--on-primary-container);
+  --color-secondary: var(--secondary);
+  --color-on-secondary: var(--on-secondary);
+  --color-background: var(--background);
+  --color-on-background: var(--on-background);
+  --color-surface: var(--surface);
+  --color-surface-card: var(--surface-container-lowest);
+  --color-surface-low: var(--surface-container-low);
+  --color-surface-mid: var(--surface-container);
+  --color-on-surface: var(--on-surface);
+  --color-on-surface-variant: var(--on-surface-variant);
+  --color-outline: var(--outline);
+  --color-outline-variant: var(--outline-variant);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--on-background);
+  font-family: var(--font-instrument-sans), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-red-hat-text), system-ui, -apple-system, sans-serif;
+}
+
+code,
+pre,
+.font-code {
+  font-family: var(--font-source-code-pro), ui-monospace, monospace;
+}
+
+@keyframes marquee-left {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes marquee-right {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+.animate-marquee-left {
+  animation: marquee-left 28s linear infinite;
+}
+
+.animate-marquee-right {
+  animation: marquee-right 32s linear infinite;
+}
+
+@keyframes btn-inline-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Indikator loading lingkaran kecil otomatis untuk tombol / tautan navigasi yang sedang memproses */
+.btn-nav-pending {
+  pointer-events: none;
+  cursor: wait !important;
+  opacity: 0.85;
+}
+
+.btn-nav-pending::before {
+  content: "";
+  display: inline-block;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-right: 0.375rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  vertical-align: -0.15em;
+  animation: btn-inline-spin 0.65s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee-left,
+  .animate-marquee-right {
+    animation: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

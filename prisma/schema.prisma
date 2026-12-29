@@ -1,0 +1,289 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum ProjectLifecycleStatus {
+  rilis
+  progres
+  update
+  plan
+}
+
+enum ContentPublishStatus {
+  draft
+  pending
+  schedule
+  publish
+  trash
+}
+
+enum AuditCategory {
+  audit_admin
+  publish
+  info
+  auth
+  warning
+}
+
+enum AuditLevel {
+  info
+  warning
+  error
+  security
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  slug        String           @unique // superadmin, moderator, editor
+  name        String
+  description String?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  users       AdminUser[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id          String           @id @default(cuid())
+  key         String           @unique
+  label       String
+  group       String
+  roles       RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model AdminUser {
+  id           String         @id @default(cuid())
+  name         String
+  username     String         @unique
+  email        String         @unique
+  passwordHash String
+  bio          String?
+  avatarUrl    String?
+  isActive     Boolean        @default(true)
+  roleId       String
+  role         Role           @relation(fields: [roleId], references: [id])
+  lastLoginAt  DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  sessions     AdminSession[]
+  projects     Project[]
+  articles     Article[]
+  mediaAssets  ContentMedia[]
+  auditLogs    AuditLog[]
+
+  @@index([roleId])
+}
+
+model AdminSession {
+  id         String    @id @default(cuid())
+  tokenHash  String    @unique
+  userId     String
+  user       AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ipAddress  String?
+  userAgent  String?
+  expiresAt  DateTime
+  lastSeenAt DateTime  @default(now())
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model LoginAttempt {
+  id         String   @id @default(cuid())
+  identifier String
+  ipAddress  String
+  succeeded  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([identifier, createdAt])
+  @@index([ipAddress, createdAt])
+}
+
+model Project {
+  id              String                 @id @default(cuid())
+  title           String
+  slug            String                 @unique
+  repoLabel       String?
+  summary         String
+  description     String                 @db.Text
+  featuresJson    Json                   @default("[]")
+  techStackJson   Json                   @default("[]")
+  lifecycleStatus ProjectLifecycleStatus @default(plan)
+  publishStatus   ContentPublishStatus   @default(draft)
+  version         String                 @default("v0.1.0")
+  demoUrl         String?
+  githubUrl       String?
+  localSetupMd    String?                @db.Text
+  thumbnailUrl    String?
+  favoritesCount  Int                    @default(0)
+  scheduledAt     DateTime?
+  publishedAt     DateTime?
+  deletedAt       DateTime?
+  authorId        String
+  author          AdminUser              @relation(fields: [authorId], references: [id])
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  changelogs      ProjectChangelog[]
+
+  @@index([publishStatus, lifecycleStatus])
+  @@index([publishedAt])
+}
+
+model ProjectChangelog {
+  id         String   @id @default(cuid())
+  projectId  String
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version    String
+  title      String
+  notes      String   @db.Text
+  releasedAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  @@index([projectId, releasedAt])
+}
+
+model ArticleCategory {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String?
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  articles    Article[]
+}
+
+model Article {
+  id             String               @id @default(cuid())
+  title          String
+  slug           String               @unique
+  excerpt        String
+  contentRaw     String               @db.Text
+  contentHtml    String               @db.Text
+  tagsJson       Json                 @default("[]")
+  thumbnailUrl   String?
+  readingMinutes Int                  @default(3)
+  favoritesCount Int                  @default(0)
+  publishStatus  ContentPublishStatus @default(draft)
+  scheduledAt    DateTime?
+  publishedAt    DateTime?
+  deletedAt      DateTime?
+  categoryId     String
+  category       ArticleCategory      @relation(fields: [categoryId], references: [id])
+  authorId       String
+  author         AdminUser            @relation(fields: [authorId], references: [id])
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  @@index([publishStatus, categoryId])
+  @@index([publishedAt])
+}
+
+model Page {
+  id        String        @id @default(cuid())
+  slug      String        @unique
+  title     String
+  isActive  Boolean       @default(true)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  sections  PageSection[]
+}
+
+model PageSection {
+  id                  String   @id @default(cuid())
+  pageId              String
+  page                Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  key                 String
+  name                String
+  type                String // banner_cta, content_grid, custom_html
+  position            String   @default("main")
+  contentJson         Json     @default("{}")
+  customHtmlSanitized String?  @db.Text
+  sortOrder           Int      @default(0)
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@unique([pageId, key])
+  @@index([pageId, sortOrder])
+}
+
+model ContentMedia {
+  id           String    @id @default(cuid())
+  driver       String // local, vercel_blob, supabase, s3
+  path         String
+  url          String
+  originalName String
+  mimeType     String
+  sizeBytes    Int
+  uploadedById String
+  uploadedBy   AdminUser @relation(fields: [uploadedById], references: [id])
+  createdAt    DateTime  @default(now())
+
+  @@index([uploadedById])
+}
+
+model SiteSetting {
+  key       String   @id
+  value     String   @db.Text
+  group     String   @default("identity") // identity, social
+  updatedAt DateTime @updatedAt
+}
+
+model SystemSetting {
+  key       String   @id
+  value     String   @db.Text
+  updatedAt DateTime @updatedAt
+}
+
+model AnalyticsEvent {
+  id          String   @id @default(cuid())
+  eventType   String   @default("page_view")
+  targetType  String? // project, article, page
+  targetId    String?
+  path        String
+  visitorHash String
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([targetType, targetId, createdAt])
+  @@index([visitorHash, path, createdAt])
+}
+
+model AuditLog {
+  id         String        @id @default(cuid())
+  category   AuditCategory @default(audit_admin)
+  level      AuditLevel    @default(info)
+  module     String
+  action     String
+  details    String        @db.Text
+  actorId    String?
+  actor      AdminUser?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  targetType String?
+  targetId   String?
+  ipAddress  String?
+  userAgent  String?
+  metaJson   Json?
+  createdAt  DateTime      @default(now())
+
+  @@index([category, createdAt])
+  @@index([actorId, createdAt])
+}
