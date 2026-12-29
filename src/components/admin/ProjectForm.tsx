@@ -432,12 +432,24 @@ export function ProjectForm({
           <div className="relative">
             <textarea
               id="proj-summary"
-              rows={2}
+              rows={3}
               required
               value={form.summary}
               onChange={(e) => updateField("summary", e.target.value)}
-              className="w-full rounded-[10px] border border-outline-variant bg-surface-low py-2 pr-12 pl-3 text-sm focus:border-secondary focus:outline-none"
+              className="w-full rounded-[10px] border border-outline-variant bg-surface-low py-2 pr-12 pb-9 pl-3 text-sm focus:border-secondary focus:outline-none"
             />
+            <span
+              aria-live="polite"
+              className={`pointer-events-none absolute bottom-2 left-3 rounded bg-surface-low/90 px-1.5 py-0.5 font-code text-[11px] font-medium ${
+                form.summary.length > 400
+                  ? "text-red-600 dark:text-red-400"
+                  : form.summary.length >= 360
+                    ? "text-amber-700 dark:text-amber-300"
+                    : "text-on-surface-variant"
+              }`}
+            >
+              {form.summary.length.toLocaleString("id-ID")} / 400 karakter
+            </span>
             <button
               type="button"
               disabled={
@@ -519,6 +531,18 @@ export function ProjectForm({
               onChange={(e) => updateField("description", e.target.value)}
               className="w-full rounded-[10px] border border-outline-variant bg-surface-low py-2 pr-12 pb-10 pl-3 text-sm focus:border-secondary focus:outline-none"
             />
+            <span
+              aria-live="polite"
+              className={`pointer-events-none absolute bottom-2.5 left-3 rounded bg-surface-low/90 px-1.5 py-0.5 font-code text-[11px] font-medium ${
+                form.description.length > 15000
+                  ? "text-red-600 dark:text-red-400"
+                  : form.description.length >= 13500
+                    ? "text-amber-700 dark:text-amber-300"
+                    : "text-on-surface-variant"
+              }`}
+            >
+              {form.description.length.toLocaleString("id-ID")} / 15.000 karakter
+            </span>
             <button
               type="button"
               disabled={
@@ -709,28 +733,78 @@ export function ProjectForm({
           <label htmlFor="proj-features" className="block text-xs font-semibold">
             Fitur Utama (satu baris per fitur, format `Judul: Deskripsi`)
           </label>
-          <textarea
-            id="proj-features"
-            rows={4}
-            value={form.featuresText}
-            onChange={(e) => updateField("featuresText", e.target.value)}
-            placeholder={"Pratinjau Real-Time: Render instan tanpa reload.\nMode Gelap: Konsisten dengan token warna."}
-            className="w-full rounded-[10px] border border-outline-variant bg-surface-low px-3 py-2 font-code text-xs focus:border-secondary focus:outline-none"
-          />
+          {(() => {
+            const lines = form.featuresText
+              .split(/\r?\n/)
+              .map((l) => l.trim())
+              .filter(Boolean);
+            const hasLongTitle = lines.some((l) => {
+              const idx = l.indexOf(":");
+              const t = idx > 0 ? l.slice(0, idx).trim() : l;
+              return t.length > 120;
+            });
+            const hasLongDesc = lines.some((l) => {
+              const idx = l.indexOf(":");
+              const d = idx > 0 ? l.slice(idx + 1).trim() : "";
+              return d.length > 300;
+            });
+            return (
+              <div className="relative">
+                <textarea
+                  id="proj-features"
+                  rows={4}
+                  value={form.featuresText}
+                  onChange={(e) => updateField("featuresText", e.target.value)}
+                  placeholder={"Pratinjau Real-Time: Render instan tanpa reload.\nMode Gelap: Konsisten dengan token warna."}
+                  className="w-full rounded-[10px] border border-outline-variant bg-surface-low px-3 pt-2 pb-8 font-code text-xs focus:border-secondary focus:outline-none"
+                />
+                <span
+                  aria-live="polite"
+                  className={`pointer-events-none absolute bottom-2 left-3 rounded bg-surface-low/90 px-1.5 py-0.5 font-code text-[11px] font-medium ${
+                    hasLongTitle || hasLongDesc || lines.length > 20
+                      ? "text-red-600 dark:text-red-400"
+                      : "text-on-surface-variant"
+                  }`}
+                >
+                  {form.featuresText.length.toLocaleString("id-ID")} karakter ·{" "}
+                  {lines.length}/20 fitur
+                  {hasLongTitle
+                    ? " · ⚠ Ada judul fitur > 120 karakter (gunakan ':')"
+                    : hasLongDesc
+                      ? " · ⚠ Ada deskripsi fitur > 300 karakter"
+                      : " · maks 120/judul"}
+                </span>
+              </div>
+            );
+          })()}
         </div>
 
         <div className="space-y-1.5">
           <label htmlFor="proj-setup" className="block text-xs font-semibold">
             Instruksi Menjalankan Secara Lokal
           </label>
-          <textarea
-            id="proj-setup"
-            rows={3}
-            value={form.localSetupMd}
-            onChange={(e) => updateField("localSetupMd", e.target.value)}
-            placeholder={"git clone https://github.com/jawadev/proyek.git\ncd proyek\nnpm install && npm run dev"}
-            className="w-full rounded-[10px] border border-outline-variant bg-surface-low px-3 py-2 font-code text-xs focus:border-secondary focus:outline-none"
-          />
+          <div className="relative">
+            <textarea
+              id="proj-setup"
+              rows={3}
+              value={form.localSetupMd}
+              onChange={(e) => updateField("localSetupMd", e.target.value)}
+              placeholder={"git clone https://github.com/jawadev/proyek.git\ncd proyek\nnpm install && npm run dev"}
+              className="w-full rounded-[10px] border border-outline-variant bg-surface-low px-3 pt-2 pb-8 font-code text-xs focus:border-secondary focus:outline-none"
+            />
+            <span
+              aria-live="polite"
+              className={`pointer-events-none absolute bottom-2 left-3 rounded bg-surface-low/90 px-1.5 py-0.5 font-code text-[11px] font-medium ${
+                form.localSetupMd.length > 5000
+                  ? "text-red-600 dark:text-red-400"
+                  : form.localSetupMd.length >= 4500
+                    ? "text-amber-700 dark:text-amber-300"
+                    : "text-on-surface-variant"
+              }`}
+            >
+              {form.localSetupMd.length.toLocaleString("id-ID")} / 5.000 karakter
+            </span>
+          </div>
         </div>
       </Card>
 

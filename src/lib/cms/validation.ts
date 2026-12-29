@@ -53,8 +53,13 @@ export const projectPayloadSchema = z
         /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
         "Slug hanya boleh huruf kecil, angka, dan tanda hubung."
       )
-      .max(100),
-    repoLabel: z.string().trim().max(100).optional().default(""),
+      .max(100, "Slug proyek maksimal 100 karakter."),
+    repoLabel: z
+      .string()
+      .trim()
+      .max(100, "Label repositori maksimal 100 karakter.")
+      .optional()
+      .default(""),
     summary: z
       .string()
       .trim()
@@ -64,23 +69,49 @@ export const projectPayloadSchema = z
       .string()
       .trim()
       .min(10, "Deskripsi proyek minimal 10 karakter.")
-      .max(15000),
+      .max(15000, "Deskripsi proyek maksimal 15.000 karakter."),
     features: z
       .array(
         z.object({
-          title: z.string().trim().min(1).max(120),
-          description: z.string().trim().max(300).optional().default(""),
+          title: z
+            .string()
+            .trim()
+            .min(1, "Judul fitur tidak boleh kosong.")
+            .max(
+              120,
+              "Judul fitur utama maksimal 120 karakter (pisahkan judul dan deskripsi dengan tanda ':')."
+            ),
+          description: z
+            .string()
+            .trim()
+            .max(300, "Deskripsi tiap fitur maksimal 300 karakter.")
+            .optional()
+            .default(""),
         })
       )
-      .max(20)
+      .max(20, "Maksimal 20 fitur utama.")
       .default([]),
-    techStack: z.array(z.string().trim().min(1).max(40)).max(20).default([]),
+    techStack: z
+      .array(
+        z.string().trim().min(1).max(40, "Nama tiap tech stack maksimal 40 karakter.")
+      )
+      .max(20, "Maksimal 20 tech stack.")
+      .default([]),
     lifecycleStatus: z.enum(["rilis", "progres", "update", "plan"]),
     publishStatus: z.enum(["draft", "pending", "schedule", "publish", "trash"]),
-    version: z.string().trim().min(1).max(32).default("v0.1.0"),
+    version: z
+      .string()
+      .trim()
+      .min(1, "Versi rilis wajib diisi.")
+      .max(32, "Versi rilis maksimal 32 karakter.")
+      .default("v0.1.0"),
     demoUrl: optionalHttpUrl,
     githubUrl: optionalHttpUrl,
-    localSetupMd: z.string().max(5000).optional().default(""),
+    localSetupMd: z
+      .string()
+      .max(5000, "Instruksi menjalankan secara lokal maksimal 5.000 karakter.")
+      .optional()
+      .default(""),
     thumbnailUrl: optionalMediaUrl,
     attachments: projectAttachmentsArraySchema.optional().default([]),
     scheduledAt: z.string().datetime().nullable().optional(),
@@ -113,7 +144,7 @@ export const articlePayloadSchema = z
         /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
         "Slug hanya boleh huruf kecil, angka, dan tanda hubung."
       )
-      .max(120),
+      .max(120, "Slug artikel maksimal 120 karakter."),
     excerpt: z
       .string()
       .trim()
@@ -123,9 +154,12 @@ export const articlePayloadSchema = z
       .string()
       .trim()
       .min(20, "Isi artikel minimal 20 karakter.")
-      .max(100000),
+      .max(100000, "Isi artikel maksimal 100.000 karakter."),
     categoryId: z.string().min(1, "Kategori wajib dipilih."),
-    tags: z.array(z.string().trim().min(1).max(32)).max(15).default([]),
+    tags: z
+      .array(z.string().trim().min(1).max(32, "Tiap tag maksimal 32 karakter."))
+      .max(15, "Maksimal 15 tag artikel.")
+      .default([]),
     thumbnailUrl: optionalMediaUrl,
     readingMinutes: z.coerce.number().int().min(1).max(120).optional(),
     publishStatus: z.enum(["draft", "pending", "schedule", "publish", "trash"]),

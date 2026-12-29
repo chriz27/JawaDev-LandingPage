@@ -454,12 +454,24 @@ export function ArticleForm({
           <div className="relative">
             <textarea
               id="art-excerpt"
-              rows={2}
+              rows={3}
               required
               value={form.excerpt}
               onChange={(e) => updateField("excerpt", e.target.value)}
-              className="w-full rounded-[10px] border border-outline-variant bg-surface-low py-2 pr-12 pl-3 text-sm focus:border-secondary focus:outline-none"
+              className="w-full rounded-[10px] border border-outline-variant bg-surface-low py-2 pr-12 pb-9 pl-3 text-sm focus:border-secondary focus:outline-none"
             />
+            <span
+              aria-live="polite"
+              className={`pointer-events-none absolute bottom-2 left-3 rounded bg-surface-low/90 px-1.5 py-0.5 font-code text-[11px] font-medium ${
+                form.excerpt.length > 400
+                  ? "text-red-600 dark:text-red-400"
+                  : form.excerpt.length >= 360
+                    ? "text-amber-700 dark:text-amber-300"
+                    : "text-on-surface-variant"
+              }`}
+            >
+              {form.excerpt.length.toLocaleString("id-ID")} / 400 karakter
+            </span>
             <button
               type="button"
               disabled={
@@ -570,6 +582,19 @@ export function ArticleForm({
                 onChange={(e) => updateField("contentRaw", e.target.value)}
                 className="w-full rounded-[12px] border border-outline-variant bg-surface-low py-3 pr-12 pb-12 pl-3 font-code text-xs leading-relaxed focus:border-secondary focus:outline-none sm:text-sm"
               />
+              <span
+                aria-live="polite"
+                className={`pointer-events-none absolute bottom-3 left-3 rounded bg-surface-low/90 px-1.5 py-0.5 font-code text-[11px] font-medium ${
+                  form.contentRaw.length > 100000
+                    ? "text-red-600 dark:text-red-400"
+                    : form.contentRaw.length >= 90000
+                      ? "text-amber-700 dark:text-amber-300"
+                      : "text-on-surface-variant"
+                }`}
+              >
+                {form.contentRaw.length.toLocaleString("id-ID")} / 100.000
+                karakter
+              </span>
               <button
                 type="button"
                 disabled={

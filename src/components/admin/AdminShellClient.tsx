@@ -381,7 +381,7 @@ export function AdminShellClient({
             <LogoutButton />
           ) : (
             <div className="flex justify-center">
-              <LogoutButton />
+              <LogoutButton compact />
             </div>
           )}
         </div>
