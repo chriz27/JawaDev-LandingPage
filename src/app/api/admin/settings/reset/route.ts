@@ -8,7 +8,7 @@ import { SYSTEM_DEFAULT_SECTIONS } from "@/lib/cms/sections";
 import { getDb } from "@/lib/db";
 import { revalidatePublicContent } from "@/lib/public/cache";
 
-export const resetDatabaseSchema = z.object({
+const resetDatabaseSchema = z.object({
   mode: z.enum(["settings_only", "full_wipe"]),
   password: z.string().min(1, "Kata sandi Superadmin wajib diisi."),
   confirmationText: z.string().trim(),
