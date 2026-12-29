@@ -409,8 +409,15 @@ export function ArticleForm({
                 placeholder="/uploads/..."
                 className="min-w-0 flex-1 rounded-[10px] border border-outline-variant bg-surface-low px-3 py-2 font-code text-xs focus:border-secondary focus:outline-none"
               />
-              <label className="shrink-0 cursor-pointer rounded-[10px] border border-outline-variant bg-surface-card px-3 py-2 text-xs font-semibold hover:border-secondary">
-                {uploading ? "..." : "Unggah"}
+              <label className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[10px] border border-outline-variant bg-surface-card px-3 py-2 text-xs font-semibold hover:border-secondary">
+                {uploading ? (
+                  <ButtonLoadingContent
+                    label="Memproses..."
+                    spinnerClassName="h-3 w-3"
+                  />
+                ) : (
+                  "Unggah"
+                )}
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"

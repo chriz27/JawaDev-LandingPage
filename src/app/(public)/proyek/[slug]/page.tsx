@@ -3,12 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card } from "@/components/ui/Card";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { ArticleBody } from "@/components/public/ArticleBody";
 import { CopyCodeButton } from "@/components/public/CopyCodeButton";
 import { FavoriteButton } from "@/components/public/FavoriteButton";
 import { PageViewTracker } from "@/components/public/PageViewTracker";
 import { ProjectAttachmentsGallery } from "@/components/public/ProjectAttachmentsGallery";
 import { ShareButton } from "@/components/public/ShareButton";
 import { getProjectAttachments } from "@/lib/cms/project-attachments-db";
+import { renderSafeMarkdown } from "@/lib/content/markdown";
 import {
   getPublicProjectBySlug,
   parseProjectFeatures,
@@ -148,9 +150,9 @@ export default async function ProjectDetailPage({
             <h2 className="font-heading text-xl font-bold text-primary">
               Tentang Proyek &amp; Tujuan
             </h2>
-            <p className="whitespace-pre-line text-sm leading-relaxed text-on-surface-variant sm:text-base">
-              {project.description}
-            </p>
+            <ArticleBody
+              html={renderSafeMarkdown(project.description).html}
+            />
           </Card>
 
           <ProjectAttachmentsGallery

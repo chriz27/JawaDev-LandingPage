@@ -2,8 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import { ProjectAttachmentsField } from "@/components/admin/ProjectAttachmentsField";
+import { ArticleBody } from "@/components/public/ArticleBody";
 import { Card } from "@/components/ui/Card";
 import { ButtonLoadingContent } from "@/components/ui/SpinnerIcon";
 import type { ProjectAttachmentItem } from "@/lib/cms/project-attachments";
@@ -82,6 +89,79 @@ export function ProjectForm({
     type: "success" | "error";
     text: string;
   } | null>(null);
+  const [descTab, setDescTab] = useState<"write" | "preview">("write");
+  const [descPreviewHtml, setDescPreviewHtml] = useState("");
+  const [descPreviewLoading, setDescPreviewLoading] = useState(false);
+  const descTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  async function openDescPreview() {
+    setDescTab("preview");
+    setDescPreviewLoading(true);
+    try {
+      const res = await fetch("/api/admin/preview/markdown", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ markdown: form.description }),
+      });
+      const data = (await res.json()) as { html?: string };
+      setDescPreviewHtml(data.html ?? "");
+    } catch {
+      setDescPreviewHtml("<p>Gagal memuat pratinjau Markdown.</p>");
+    } finally {
+      setDescPreviewLoading(false);
+    }
+  }
+
+  function insertDescSnippet(
+    before: string,
+    after = "",
+    placeholder = "teks"
+  ) {
+    setDescTab("write");
+    const el = descTextareaRef.current;
+    const current = form.description;
+    if (!el) {
+      updateField("description", `${current}${before}${placeholder}${after}`);
+      return;
+    }
+    const start = el.selectionStart ?? current.length;
+    const end = el.selectionEnd ?? current.length;
+    const selected = current.slice(start, end) || placeholder;
+    const next =
+      current.slice(0, start) + before + selected + after + current.slice(end);
+    updateField("description", next);
+    requestAnimationFrame(() => {
+      el.focus();
+      const cursorStart = start + before.length;
+      el.setSelectionRange(cursorStart, cursorStart + selected.length);
+    });
+  }
+
+  async function handleImportReadmeFile(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const trimmed = text.trim().slice(0, 15000);
+      if (trimmed) {
+        updateField("description", trimmed);
+        setDescTab("write");
+        setAiFeedback({
+          field: "description",
+          type: "success",
+          text: `Berhasil memuat isi dari ${file.name} (${trimmed.length.toLocaleString("id-ID")} karakter).`,
+        });
+      }
+    } catch {
+      setAiFeedback({
+        field: "description",
+        type: "error",
+        text: "Gagal membaca berkas README.md.",
+      });
+    } finally {
+      e.target.value = "";
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -518,85 +598,195 @@ export function ProjectForm({
           ) : null}
         </div>
 
-        <div className="space-y-1.5">
-          <label htmlFor="proj-desc" className="block text-xs font-semibold">
-            Tentang Proyek &amp; Tujuan *
-          </label>
-          <div className="relative">
-            <textarea
-              id="proj-desc"
-              rows={5}
-              required
-              value={form.description}
-              onChange={(e) => updateField("description", e.target.value)}
-              className="w-full rounded-[10px] border border-outline-variant bg-surface-low py-2 pr-12 pb-10 pl-3 text-sm focus:border-secondary focus:outline-none"
-            />
-            <span
-              aria-live="polite"
-              className={`pointer-events-none absolute bottom-2.5 left-3 rounded bg-surface-low/90 px-1.5 py-0.5 font-code text-[11px] font-medium ${
-                form.description.length > 15000
-                  ? "text-red-600 dark:text-red-400"
-                  : form.description.length >= 13500
-                    ? "text-amber-700 dark:text-amber-300"
-                    : "text-on-surface-variant"
-              }`}
-            >
-              {form.description.length.toLocaleString("id-ID")} / 15.000 karakter
-            </span>
-            <button
-              type="button"
-              disabled={
-                aiGeneratingField !== null || !aiConfigured || aiQuotaExhausted
-              }
-              onClick={() => void handleGenerateProjectField("description")}
-              title={
-                !aiConfigured
-                  ? "Gemini AI belum diaktifkan — atur API Key di Pengaturan Situs"
-                  : aiQuotaExhausted
-                    ? "Kuota Gemini AI habis — tombol dinonaktifkan sementara"
-                    : "Generate Tentang Proyek & Tujuan dengan Gemini AI (berdasarkan Nama Proyek, Slug & Repo)"
-              }
-              aria-label="Generate Tentang Proyek dan Tujuan dengan Gemini AI"
-              className={`absolute right-2.5 bottom-2.5 inline-flex h-8 w-8 items-center justify-center rounded-[9px] shadow-sm transition-opacity ${
-                !aiConfigured || aiQuotaExhausted
-                  ? "cursor-not-allowed bg-outline-variant/70 text-on-surface-variant opacity-60"
-                  : "bg-secondary text-on-secondary hover:opacity-90 disabled:opacity-50"
-              }`}
-            >
-              {aiGeneratingField === "description" ? (
-                <svg
-                  className="h-4 w-4 animate-spin"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <circle
-                    cx="12"
-                    cy="12"
-                    r="9"
-                    stroke="currentColor"
-                    strokeOpacity="0.25"
-                    strokeWidth="3"
-                  />
-                  <path
-                    d="M21 12a9 9 0 0 0-9-9"
-                    stroke="currentColor"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              ) : (
-                <svg
-                  className="h-4 w-4"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                  aria-hidden="true"
-                >
-                  <path d="M12 2 14.4 8.6 21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2Zm7 13 1.1 2.9L23 19l-2.9 1.1L19 23l-1.1-2.9L15 19l2.9-1.1L19 15ZM5 2l.9 2.1L8 5l-2.1.9L5 8l-.9-2.1L2 5l2.1-.9L5 2Z" />
-                </svg>
-              )}
-            </button>
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor="proj-desc" className="block text-xs font-semibold">
+              Tentang Proyek &amp; Tujuan (README.md / Markdown) *
+            </label>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <label className="cursor-pointer rounded-[8px] border border-outline-variant bg-surface-card px-2.5 py-1 text-[11px] font-semibold text-on-surface-variant transition-colors hover:border-secondary hover:text-secondary">
+                ↑ Impor README.md
+                <input
+                  type="file"
+                  accept=".md,.markdown,.txt,text/markdown,text/plain"
+                  onChange={(e) => void handleImportReadmeFile(e)}
+                  className="hidden"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => setDescTab("write")}
+                className={`rounded-[8px] px-3 py-1 text-xs font-semibold ${
+                  descTab === "write"
+                    ? "bg-primary text-on-primary"
+                    : "border border-outline-variant text-on-surface-variant hover:border-secondary"
+                }`}
+              >
+                Tulis
+              </button>
+              <button
+                type="button"
+                onClick={() => void openDescPreview()}
+                className={`rounded-[8px] px-3 py-1 text-xs font-semibold ${
+                  descTab === "preview"
+                    ? "bg-primary text-on-primary"
+                    : "border border-outline-variant text-on-surface-variant hover:border-secondary"
+                }`}
+              >
+                Pratinjau README
+              </button>
+            </div>
           </div>
+
+          {descTab === "write" ? (
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-1 rounded-[10px] border border-outline-variant/80 bg-surface-card px-2 py-1.5">
+                {[
+                  {
+                    label: "H2",
+                    title: "Subjudul (##)",
+                    action: () => insertDescSnippet("\n## ", "\n", "Judul Bagian"),
+                  },
+                  {
+                    label: "H3",
+                    title: "Sub-bagian (###)",
+                    action: () => insertDescSnippet("\n### ", "\n", "Sub Bagian"),
+                  },
+                  {
+                    label: "B",
+                    title: "Tebal (**teks**)",
+                    action: () => insertDescSnippet("**", "**", "teks tebal"),
+                  },
+                  {
+                    label: "I",
+                    title: "Miring (*teks*)",
+                    action: () => insertDescSnippet("*", "*", "teks miring"),
+                  },
+                  {
+                    label: "List",
+                    title: "Daftar poin",
+                    action: () => insertDescSnippet("\n- ", "", "Poin fitur"),
+                  },
+                  {
+                    label: "</>",
+                    title: "Blok kode Markdown",
+                    action: () =>
+                      insertDescSnippet("\n```bash\n", "\n```\n", "npm run dev"),
+                  },
+                  {
+                    label: "Link",
+                    title: "Sisipkan tautan",
+                    action: () =>
+                      insertDescSnippet("[", "](https://contoh.com)", "Teks Tautan"),
+                  },
+                ].map((tool) => (
+                  <button
+                    key={tool.label}
+                    type="button"
+                    title={tool.title}
+                    onClick={tool.action}
+                    className="rounded-[7px] border border-outline-variant/70 bg-surface-low px-2 py-1 font-code text-[11px] font-semibold text-on-surface-variant transition-colors hover:border-secondary hover:text-secondary"
+                  >
+                    {tool.label}
+                  </button>
+                ))}
+              </div>
+              <div className="relative">
+                <textarea
+                  ref={descTextareaRef}
+                  id="proj-desc"
+                  rows={8}
+                  required
+                  value={form.description}
+                  onChange={(e) => updateField("description", e.target.value)}
+                  placeholder={"## Tentang Proyek\n\nJelaskan tujuan, arsitektur, dan manfaat proyek menggunakan format README.md (Markdown)..."}
+                  className="w-full rounded-[10px] border border-outline-variant bg-surface-low py-2.5 pr-12 pb-10 pl-3 font-code text-xs leading-relaxed focus:border-secondary focus:outline-none sm:text-sm"
+                />
+                <span
+                  aria-live="polite"
+                  className={`pointer-events-none absolute bottom-2.5 left-3 rounded bg-surface-low/90 px-1.5 py-0.5 font-code text-[11px] font-medium ${
+                    form.description.length > 15000
+                      ? "text-red-600 dark:text-red-400"
+                      : form.description.length >= 13500
+                        ? "text-amber-700 dark:text-amber-300"
+                        : "text-on-surface-variant"
+                  }`}
+                >
+                  {form.description.length.toLocaleString("id-ID")} / 15.000
+                  karakter
+                </span>
+                <button
+                  type="button"
+                  disabled={
+                    aiGeneratingField !== null ||
+                    !aiConfigured ||
+                    aiQuotaExhausted
+                  }
+                  onClick={() => void handleGenerateProjectField("description")}
+                  title={
+                    !aiConfigured
+                      ? "Gemini AI belum diaktifkan — atur API Key di Pengaturan Situs"
+                      : aiQuotaExhausted
+                        ? "Kuota Gemini AI habis — tombol dinonaktifkan sementara"
+                        : "Generate Tentang Proyek & Tujuan dengan Gemini AI (berdasarkan Nama Proyek, Slug & Repo)"
+                  }
+                  aria-label="Generate Tentang Proyek dan Tujuan dengan Gemini AI"
+                  className={`absolute right-2.5 bottom-2.5 inline-flex h-8 w-8 items-center justify-center rounded-[9px] shadow-sm transition-opacity ${
+                    !aiConfigured || aiQuotaExhausted
+                      ? "cursor-not-allowed bg-outline-variant/70 text-on-surface-variant opacity-60"
+                      : "bg-secondary text-on-secondary hover:opacity-90 disabled:opacity-50"
+                  }`}
+                >
+                  {aiGeneratingField === "description" ? (
+                    <svg
+                      className="h-4 w-4 animate-spin"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <circle
+                        cx="12"
+                        cy="12"
+                        r="9"
+                        stroke="currentColor"
+                        strokeOpacity="0.25"
+                        strokeWidth="3"
+                      />
+                      <path
+                        d="M21 12a9 9 0 0 0-9-9"
+                        stroke="currentColor"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  ) : (
+                    <svg
+                      className="h-4 w-4"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 2 14.4 8.6 21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4L12 2Zm7 13 1.1 2.9L23 19l-2.9 1.1L19 23l-1.1-2.9L15 19l2.9-1.1L19 15ZM5 2l.9 2.1L8 5l-2.1.9L5 8l-.9-2.1L2 5l2.1-.9L5 2Z" />
+                    </svg>
+                  )}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="min-h-[200px] rounded-[12px] border border-outline-variant bg-surface-low p-5">
+              {descPreviewLoading ? (
+                <div className="text-xs text-on-surface-variant">
+                  <ButtonLoadingContent label="Memproses pratinjau README.md..." />
+                </div>
+              ) : form.description.trim() ? (
+                <ArticleBody html={descPreviewHtml} />
+              ) : (
+                <p className="text-xs text-on-surface-variant">
+                  Belum ada isi Tentang Proyek untuk dipratinjau.
+                </p>
+              )}
+            </div>
+          )}
           {aiQuotaExhausted ? (
             <div
               role="alert"
@@ -691,8 +881,15 @@ export function ProjectForm({
                 placeholder="/uploads/..."
                 className="min-w-0 flex-1 rounded-[10px] border border-outline-variant bg-surface-low px-3 py-2 font-code text-xs focus:border-secondary focus:outline-none"
               />
-              <label className="shrink-0 cursor-pointer rounded-[10px] border border-outline-variant bg-surface-card px-3 py-2 text-xs font-semibold hover:border-secondary">
-                {uploading ? "Unggah..." : "Unggah"}
+              <label className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[10px] border border-outline-variant bg-surface-card px-3 py-2 text-xs font-semibold hover:border-secondary">
+                {uploading ? (
+                  <ButtonLoadingContent
+                    label="Memproses..."
+                    spinnerClassName="h-3 w-3"
+                  />
+                ) : (
+                  "Unggah"
+                )}
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"

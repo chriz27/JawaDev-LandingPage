@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { ButtonLoadingContent } from "@/components/ui/SpinnerIcon";
 
 interface ContentRowActionsProps {
   resource: "projects" | "articles";
@@ -15,6 +16,14 @@ interface ContentRowActionsProps {
   canHardDelete: boolean;
 }
 
+type PendingAction =
+  | "edit"
+  | "duplicate"
+  | "trash"
+  | "restore"
+  | "hard_delete"
+  | null;
+
 export function ContentRowActions({
   resource,
   id,
@@ -26,14 +35,20 @@ export function ContentRowActions({
   canHardDelete,
 }: ContentRowActionsProps) {
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
+  const pathname = usePathname();
+  const [pendingAction, setPendingAction] = useState<PendingAction>(null);
+  const busy = pendingAction !== null;
+
+  useEffect(() => {
+    setPendingAction(null);
+  }, [pathname]);
 
   const publicHref =
     resource === "projects" ? `/proyek/${slug}` : `/blog/${slug}`;
   const editHref = `/admin/${resource}/${id}/edit`;
 
   async function handleDuplicate() {
-    setBusy(true);
+    setPendingAction("duplicate");
     try {
       const res = await fetch(`/api/admin/${resource}/${id}/duplicate`, {
         method: "POST",
@@ -45,13 +60,13 @@ export function ContentRowActions({
         router.refresh();
       }
     } finally {
-      setBusy(false);
+      setPendingAction(null);
     }
   }
 
   async function handleTrash() {
     if (!window.confirm(`Pindahkan "${title}" ke Trash?`)) return;
-    setBusy(true);
+    setPendingAction("trash");
     try {
       const res = await fetch(`/api/admin/${resource}/${id}`, {
         method: "DELETE",
@@ -63,12 +78,12 @@ export function ContentRowActions({
         router.refresh();
       }
     } finally {
-      setBusy(false);
+      setPendingAction(null);
     }
   }
 
   async function handleRestore() {
-    setBusy(true);
+    setPendingAction("restore");
     try {
       const res = await fetch(`/api/admin/${resource}/${id}`, {
         method: "PATCH",
@@ -82,7 +97,7 @@ export function ContentRowActions({
         router.refresh();
       }
     } finally {
-      setBusy(false);
+      setPendingAction(null);
     }
   }
 
@@ -94,7 +109,7 @@ export function ContentRowActions({
     ) {
       return;
     }
-    setBusy(true);
+    setPendingAction("hard_delete");
     try {
       const res = await fetch(`/api/admin/${resource}/${id}?hard=true`, {
         method: "DELETE",
@@ -106,7 +121,7 @@ export function ContentRowActions({
         router.refresh();
       }
     } finally {
-      setBusy(false);
+      setPendingAction(null);
     }
   }
 
@@ -126,17 +141,41 @@ export function ContentRowActions({
         <>
           <Link
             href={editHref}
-            className="rounded-[8px] border border-outline-variant bg-surface-card px-2.5 py-1 text-xs font-semibold text-primary hover:border-secondary hover:text-secondary"
+            data-self-loading="true"
+            aria-busy={pendingAction === "edit" || undefined}
+            onClick={() => setPendingAction("edit")}
+            className={`inline-flex items-center justify-center rounded-[8px] border border-outline-variant bg-surface-card px-2.5 py-1 text-xs font-semibold text-primary hover:border-secondary hover:text-secondary ${
+              busy && pendingAction !== "edit"
+                ? "pointer-events-none opacity-45"
+                : pendingAction === "edit"
+                  ? "pointer-events-none opacity-80"
+                  : ""
+            }`}
           >
-            Edit
+            {pendingAction === "edit" ? (
+              <ButtonLoadingContent
+                label="Memproses..."
+                spinnerClassName="h-3 w-3"
+              />
+            ) : (
+              "Edit"
+            )}
           </Link>
           <button
             type="button"
             disabled={busy}
+            aria-busy={pendingAction === "duplicate" || undefined}
             onClick={handleDuplicate}
-            className="rounded-[8px] border border-outline-variant bg-surface-card px-2.5 py-1 text-xs font-semibold text-on-surface-variant hover:border-secondary hover:text-secondary disabled:opacity-40"
+            className="inline-flex items-center justify-center rounded-[8px] border border-outline-variant bg-surface-card px-2.5 py-1 text-xs font-semibold text-on-surface-variant hover:border-secondary hover:text-secondary disabled:opacity-50"
           >
-            Duplikasi
+            {pendingAction === "duplicate" ? (
+              <ButtonLoadingContent
+                label="Memproses..."
+                spinnerClassName="h-3 w-3"
+              />
+            ) : (
+              "Duplikasi"
+            )}
           </button>
         </>
       ) : null}
@@ -147,20 +186,36 @@ export function ContentRowActions({
             <button
               type="button"
               disabled={busy}
+              aria-busy={pendingAction === "restore" || undefined}
               onClick={handleRestore}
-              className="rounded-[8px] border border-emerald-500/50 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300 disabled:opacity-40"
+              className="inline-flex items-center justify-center rounded-[8px] border border-emerald-500/50 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300 disabled:opacity-50"
             >
-              Pulihkan
+              {pendingAction === "restore" ? (
+                <ButtonLoadingContent
+                  label="Memproses..."
+                  spinnerClassName="h-3 w-3"
+                />
+              ) : (
+                "Pulihkan"
+              )}
             </button>
           ) : null}
           {canHardDelete ? (
             <button
               type="button"
               disabled={busy}
+              aria-busy={pendingAction === "hard_delete" || undefined}
               onClick={handleHardDelete}
-              className="rounded-[8px] border border-red-500/60 bg-red-500/10 px-2.5 py-1 text-xs font-semibold text-red-700 dark:text-red-300 disabled:opacity-40"
+              className="inline-flex items-center justify-center rounded-[8px] border border-red-500/60 bg-red-500/10 px-2.5 py-1 text-xs font-semibold text-red-700 dark:text-red-300 disabled:opacity-50"
             >
-              Hapus Permanen
+              {pendingAction === "hard_delete" ? (
+                <ButtonLoadingContent
+                  label="Memproses..."
+                  spinnerClassName="h-3 w-3"
+                />
+              ) : (
+                "Hapus Permanen"
+              )}
             </button>
           ) : null}
         </>
@@ -168,10 +223,18 @@ export function ContentRowActions({
         <button
           type="button"
           disabled={busy}
+          aria-busy={pendingAction === "trash" || undefined}
           onClick={handleTrash}
-          className="rounded-[8px] border border-outline-variant bg-surface-card px-2.5 py-1 text-xs font-semibold text-red-600 hover:border-red-500/60 dark:text-red-400 disabled:opacity-40"
+          className="inline-flex items-center justify-center rounded-[8px] border border-outline-variant bg-surface-card px-2.5 py-1 text-xs font-semibold text-red-600 hover:border-red-500/60 dark:text-red-400 disabled:opacity-50"
         >
-          Trash
+          {pendingAction === "trash" ? (
+            <ButtonLoadingContent
+              label="Memproses..."
+              spinnerClassName="h-3 w-3"
+            />
+          ) : (
+            "Trash"
+          )}
         </button>
       ) : null}
     </div>

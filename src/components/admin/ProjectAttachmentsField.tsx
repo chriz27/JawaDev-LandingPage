@@ -2,6 +2,7 @@
 
 import { useState, type ChangeEvent } from "react";
 import { Card } from "@/components/ui/Card";
+import { ButtonLoadingContent } from "@/components/ui/SpinnerIcon";
 import {
   formatFileSizeLabel,
   inferAttachmentKindFromUrl,
@@ -332,11 +333,13 @@ export function ProjectAttachmentsField({
             }`}
           >
             <span className="text-xs font-semibold text-secondary">
-              {uploading
-                ? "Mengompresi & mengunggah..."
-                : remainingSlots <= 0
-                  ? `Batas ${MAX_PROJECT_ATTACHMENTS} file tercapai`
-                  : "↑ Upload Screenshot / PDF Langsung"}
+              {uploading ? (
+                <ButtonLoadingContent label="Memproses..." />
+              ) : remainingSlots <= 0 ? (
+                `Batas ${MAX_PROJECT_ATTACHMENTS} file tercapai`
+              ) : (
+                "↑ Upload Screenshot / PDF Langsung"
+              )}
             </span>
             <span className="mt-0.5 text-[11px] text-on-surface-variant">
               Bisa pilih banyak file (sisa {remainingSlots} slot)
