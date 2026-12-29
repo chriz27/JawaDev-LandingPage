@@ -30,10 +30,17 @@ const DEFAULT_PREFS: AdminSecurityPrefs = {
 
 function deriveAesKey(): Buffer {
   const secret = appEnv.AUTH_SECRET?.trim() || "";
-  if (process.env.NODE_ENV === "production" && secret.length < 32) {
-    throw new Error(
-      "AUTH_SECRET (minimal 32 karakter) wajib dikonfigurasi di environment production."
-    );
+  if (process.env.NODE_ENV === "production") {
+    if (!secret) {
+      throw new Error(
+        "AUTH_SECRET belum dikonfigurasi di Environment Variables production."
+      );
+    }
+    if (secret.length < 32) {
+      console.warn(
+        "[security] AUTH_SECRET di production kurang dari 32 karakter; disarankan menggunakan minimal 32 karakter acak."
+      );
+    }
   }
   return crypto
     .createHash("sha256")

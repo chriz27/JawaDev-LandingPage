@@ -64,6 +64,7 @@ export async function POST(request: Request) {
   }
 
   const identifier = parsed.data.identifier.toLowerCase();
+  try {
   const { ipAddress, userAgent } = await getRequestMeta();
   const fraud = await getResolvedFraudDefense();
   const captchaMode: "google" | "manual" =
@@ -528,4 +529,22 @@ export async function POST(request: Request) {
       role: user.role.slug,
     },
   });
+  } catch (err) {
+    console.error("[admin_login] unhandled error:", err);
+    const rawMsg = err instanceof Error ? err.message : "";
+    let clientMsg =
+      "Terjadi gangguan internal pada server autentikasi. Periksa log Vercel dan konfigurasi environment.";
+    if (rawMsg.includes("AUTH_SECRET")) {
+      clientMsg =
+        "Konfigurasi AUTH_SECRET di Environment Variables Vercel belum terisi.";
+    } else if (
+      /Can't reach database|P1001|P1002|connect ECONNREFUSED|timeout/i.test(
+        rawMsg
+      )
+    ) {
+      clientMsg =
+        "Server tidak dapat terhubung ke database PostgreSQL. Periksa DATABASE_URL di Vercel.";
+    }
+    return NextResponse.json({ error: clientMsg }, { status: 500 });
+  }
 }

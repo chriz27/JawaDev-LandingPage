@@ -855,13 +855,20 @@ export function TerminalLoginForm({
         }),
       });
 
-      const data = (await res.json()) as {
+      let data: {
         ok?: boolean;
         requires2fa?: boolean;
         message?: string;
         error?: string;
         user?: { username: string };
-      };
+      } = {};
+      try {
+        data = (await res.json()) as typeof data;
+      } catch {
+        data = {
+          error: `Server autentikasi mengembalikan respons tidak valid (HTTP ${res.status}). Periksa Environment Variables & Runtime Logs Vercel.`,
+        };
+      }
 
       const elapsed = Date.now() - startedAt;
       if (elapsed < 750) {
