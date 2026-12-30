@@ -60,7 +60,7 @@ export function ArticleBody({ html }: ArticleBodyProps) {
   return (
     <div
       ref={containerRef}
-      className="article-prose space-y-4 text-base leading-relaxed text-on-surface [&_a]:text-secondary [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-secondary [&_blockquote]:bg-surface-low [&_blockquote]:px-4 [&_blockquote]:py-3 [&_blockquote]:rounded-r-[12px] [&_code]:font-code [&_h2]:mt-8 [&_h2]:scroll-mt-24 [&_h2]:font-heading [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-primary [&_h3]:mt-6 [&_h3]:scroll-mt-24 [&_h3]:font-heading [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-primary [&_ol]:list-decimal [&_ol]:space-y-1.5 [&_ol]:pl-6 [&_p]:text-on-surface-variant [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-6"
+      className="article-prose space-y-4 text-base leading-relaxed text-on-surface [&_a]:text-secondary [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-secondary [&_blockquote]:bg-surface-low [&_blockquote]:px-4 [&_blockquote]:py-3 [&_blockquote]:rounded-r-[12px] [&_code]:font-code [&_h2]:mt-8 [&_h2]:scroll-mt-24 [&_h2]:font-heading [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-primary [&_h3]:mt-6 [&_h3]:scroll-mt-24 [&_h3]:font-heading [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-primary [&_img]:mx-auto [&_img]:my-5 [&_img]:block [&_img]:max-h-[520px] [&_img]:w-auto [&_img]:max-w-full [&_img]:rounded-[14px] [&_img]:border [&_img]:border-outline-variant/70 [&_img]:object-contain [&_img]:shadow-sm [&_ol]:list-decimal [&_ol]:space-y-1.5 [&_ol]:pl-6 [&_p]:text-on-surface-variant [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-6"
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );

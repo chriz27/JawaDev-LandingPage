@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import { Card } from "@/components/ui/Card";
 import { ButtonLoadingContent } from "@/components/ui/SpinnerIcon";
 import { ArticleBody } from "@/components/public/ArticleBody";
@@ -55,6 +61,71 @@ export function ArticleForm({
   const [previewLoading, setPreviewLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadingInlineImg, setUploadingInlineImg] = useState(false);
+  const [showImageGuide, setShowImageGuide] = useState(false);
+  const contentTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  function insertMarkdownImageAtCursor(url: string, altText = "Keterangan gambar") {
+    const snippet = `\n\n![${altText}](${url})\n\n`;
+    const el = contentTextareaRef.current;
+    const current = form.contentRaw;
+    if (!el) {
+      updateField("contentRaw", `${current}${snippet}`);
+      return;
+    }
+    const start = el.selectionStart ?? current.length;
+    const end = el.selectionEnd ?? current.length;
+    const next = current.slice(0, start) + snippet + current.slice(end);
+    updateField("contentRaw", next);
+    requestAnimationFrame(() => {
+      el.focus();
+      const urlStart = start + 2 + altText.length + 2;
+      el.setSelectionRange(urlStart, urlStart + url.length);
+    });
+  }
+
+  async function handleInlineImageUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingInlineImg(true);
+    setAiFeedback(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/admin/media", { method: "POST", body: fd });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        url?: string;
+        media?: { url?: string };
+        error?: string;
+      };
+      const uploadedUrl = data.media?.url ?? data.url;
+      if (!res.ok || !data.ok || !uploadedUrl) {
+        setAiFeedback({
+          field: "content",
+          type: "error",
+          text: data.error ?? "Gagal mengunggah foto ke isi artikel.",
+        });
+      } else {
+        const cleanAlt = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ");
+        insertMarkdownImageAtCursor(uploadedUrl, cleanAlt || "Ilustrasi artikel");
+        setAiFeedback({
+          field: "content",
+          type: "success",
+          text: "Foto berhasil diunggah dan disisipkan ke posisi kursor. Klik 'Pratinjau Aman' untuk melihat hasilnya.",
+        });
+      }
+    } catch {
+      setAiFeedback({
+        field: "content",
+        type: "error",
+        text: "Gagal terhubung ke server saat mengunggah foto artikel.",
+      });
+    } finally {
+      setUploadingInlineImg(false);
+      e.target.value = "";
+    }
+  }
   const [aiGeneratingField, setAiGeneratingField] = useState<
     "excerpt" | "content" | null
   >(null);
@@ -580,15 +651,98 @@ export function ArticleForm({
           </div>
 
           {tab === "write" ? (
-            <div className="relative">
-              <textarea
-                id="art-content"
-                rows={12}
-                required
-                value={form.contentRaw}
-                onChange={(e) => updateField("contentRaw", e.target.value)}
-                className="w-full rounded-[12px] border border-outline-variant bg-surface-low py-3 pr-12 pb-12 pl-3 font-code text-xs leading-relaxed focus:border-secondary focus:outline-none sm:text-sm"
-              />
+            <div className="space-y-1.5">
+              {/* Baris bantu penyisipan gambar ke tengah isi artikel */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-outline-variant/80 bg-surface-card px-2.5 py-1.5 text-[11px]">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      insertMarkdownImageAtCursor(
+                        "https://contoh.com/gambar.jpg",
+                        "Keterangan foto"
+                      )
+                    }
+                    className="rounded-[7px] border border-outline-variant/80 bg-surface-low px-2.5 py-1 font-semibold text-on-surface transition-colors hover:border-secondary hover:text-secondary"
+                  >
+                    + Sisipkan Link Foto
+                  </button>
+                  <label className="inline-flex cursor-pointer items-center rounded-[7px] border border-outline-variant/80 bg-surface-low px-2.5 py-1 font-semibold text-on-surface transition-colors hover:border-secondary hover:text-secondary">
+                    {uploadingInlineImg ? (
+                      <ButtonLoadingContent
+                        label="Memproses..."
+                        spinnerClassName="h-3 w-3"
+                      />
+                    ) : (
+                      "↑ Unggah & Sisipkan Foto"
+                    )}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={uploadingInlineImg}
+                      onChange={(e) => void handleInlineImageUpload(e)}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+                <div className="flex items-center gap-1.5 text-on-surface-variant">
+                  <span className="hidden sm:inline">
+                    Sintaks foto:{" "}
+                    <code className="rounded bg-surface-low px-1.5 py-0.5 font-code text-[10.5px] text-primary">
+                      ![Keterangan](https://link-gambar.jpg)
+                    </code>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowImageGuide((v) => !v)}
+                    title="Petunjuk menyisipkan foto di tengah artikel"
+                    aria-label="Petunjuk menyisipkan foto di tengah artikel"
+                    className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-outline-variant bg-surface-low font-bold text-on-surface-variant hover:border-secondary hover:text-secondary"
+                  >
+                    i
+                  </button>
+                </div>
+              </div>
+
+              {showImageGuide ? (
+                <div className="rounded-[10px] border border-secondary/35 bg-primary-container/25 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-on-surface">
+                  <p className="font-semibold text-primary">
+                    Cara Menyisipkan Foto di Tengah Isi Artikel:
+                  </p>
+                  <ol className="mt-1 list-decimal space-y-0.5 pl-4 text-on-surface-variant">
+                    <li>
+                      Letakkan kursor di antara paragraf tempat Anda ingin foto
+                      tampil.
+                    </li>
+                    <li>
+                      Klik <strong>+ Sisipkan Link Foto</strong> lalu ganti URL
+                      dengan tautan gambar langsung (format{" "}
+                      <code className="font-code text-on-surface">
+                        ![Deskripsi foto](https://domain.com/foto.webp)
+                      </code>
+                      ), <strong>atau</strong> klik{" "}
+                      <strong>↑ Unggah &amp; Sisipkan Foto</strong> agar foto
+                      otomatis terunggah ke storage &amp; masuk ke artikel.
+                    </li>
+                    <li>
+                      Beri 1 baris kosong di atas dan bawah agar gambar tampil
+                      rapi di tengah paragraf, lalu cek lewat tab{" "}
+                      <strong>Pratinjau Aman</strong>.
+                    </li>
+                  </ol>
+                </div>
+              ) : null}
+
+              <div className="relative">
+                <textarea
+                  ref={contentTextareaRef}
+                  id="art-content"
+                  rows={12}
+                  required
+                  value={form.contentRaw}
+                  onChange={(e) => updateField("contentRaw", e.target.value)}
+                  className="w-full rounded-[12px] border border-outline-variant bg-surface-low py-3 pr-12 pb-12 pl-3 font-code text-xs leading-relaxed focus:border-secondary focus:outline-none sm:text-sm"
+                />
               <span
                 aria-live="polite"
                 className={`pointer-events-none absolute bottom-3 left-3 rounded bg-surface-low/90 px-1.5 py-0.5 font-code text-[11px] font-medium ${
@@ -655,6 +809,7 @@ export function ArticleForm({
                   </svg>
                 )}
               </button>
+              </div>
             </div>
           ) : (
             <div className="min-h-[260px] rounded-[12px] border border-outline-variant bg-surface-low p-5">

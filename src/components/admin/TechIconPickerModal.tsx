@@ -176,23 +176,24 @@ export function TechIconPickerModal({
     try {
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("folder", "tech-icons");
-      const res = await fetch("/api/admin/uploads", {
+      const res = await fetch("/api/admin/media", {
         method: "POST",
         body: formData,
       });
       const data = (await res.json()) as {
         ok?: boolean;
         url?: string;
+        media?: { url?: string };
         error?: string;
       };
-      if (!res.ok || !data.ok || !data.url) {
+      const uploadedUrl = data.media?.url ?? data.url;
+      if (!res.ok || !data.ok || !uploadedUrl) {
         setUploadError(data.error ?? "Gagal mengunggah ikon.");
       } else {
-        setCustomSlugOrUrl(data.url);
+        setCustomSlugOrUrl(uploadedUrl);
         onSelect({
           iconKey: currentIconKey,
-          iconUrl: data.url,
+          iconUrl: uploadedUrl,
           iconColor: resolvedColor,
         });
         onClose();

@@ -14,6 +14,7 @@ export async function POST(request: Request) {
   const canUpload =
     hasPermission(admin.permissions, PERMISSIONS.PROJECTS_WRITE) ||
     hasPermission(admin.permissions, PERMISSIONS.ARTICLES_WRITE) ||
+    hasPermission(admin.permissions, PERMISSIONS.PAGES_MANAGE) ||
     hasPermission(admin.permissions, PERMISSIONS.SETTINGS_MANAGE);
 
   if (!canUpload) {
@@ -94,7 +95,10 @@ export async function POST(request: Request) {
       userAgent,
     });
 
-    return NextResponse.json({ ok: true, media: record }, { status: 201 });
+    return NextResponse.json(
+      { ok: true, url: record.url, media: record },
+      { status: 201 }
+    );
   } catch (err) {
     console.error("[media_upload] error:", err);
     const raw = err instanceof Error ? err.message : "";

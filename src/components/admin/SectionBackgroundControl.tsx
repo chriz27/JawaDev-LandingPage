@@ -27,17 +27,18 @@ export function SectionBackgroundControl({
     try {
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("folder", "section-bg");
-      const res = await fetch("/api/admin/uploads", {
+      const res = await fetch("/api/admin/media", {
         method: "POST",
         body: formData,
       });
       const data = (await res.json()) as {
         ok?: boolean;
         url?: string;
+        media?: { url?: string };
         error?: string;
       };
-      if (!res.ok || !data.ok || !data.url) {
+      const uploadedUrl = data.media?.url ?? data.url;
+      if (!res.ok || !data.ok || !uploadedUrl) {
         onFeedback?.({
           type: "error",
           text: data.error ?? "Gagal mengunggah gambar background section.",
@@ -46,7 +47,7 @@ export function SectionBackgroundControl({
         onChange({
           ...value,
           bgType: "image",
-          bgImageUrl: data.url,
+          bgImageUrl: uploadedUrl,
         });
         onFeedback?.({
           type: "success",

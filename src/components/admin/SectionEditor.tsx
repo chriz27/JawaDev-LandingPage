@@ -254,17 +254,18 @@ export function SectionEditor({
     try {
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("folder", "banners");
-      const res = await fetch("/api/admin/uploads", {
+      const res = await fetch("/api/admin/media", {
         method: "POST",
         body: formData,
       });
       const data = (await res.json()) as {
         ok?: boolean;
         url?: string;
+        media?: { url?: string };
         error?: string;
       };
-      if (!res.ok || !data.ok || !data.url) {
+      const uploadedUrl = data.media?.url ?? data.url;
+      if (!res.ok || !data.ok || !uploadedUrl) {
         setFeedback({
           type: "error",
           text: data.error ?? "Gagal mengunggah gambar background banner.",
@@ -273,7 +274,7 @@ export function SectionEditor({
         setCtaBannerConfig((prev) => ({
           ...prev,
           backgroundType: "image",
-          backgroundImageUrl: data.url!,
+          backgroundImageUrl: uploadedUrl,
         }));
         setFeedback({
           type: "success",
@@ -430,23 +431,24 @@ export function SectionEditor({
     try {
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("folder", "hero");
-      const res = await fetch("/api/admin/uploads", {
+      const res = await fetch("/api/admin/media", {
         method: "POST",
         body: formData,
       });
       const data = (await res.json()) as {
         ok?: boolean;
         url?: string;
+        media?: { url?: string };
         error?: string;
       };
-      if (!res.ok || !data.ok || !data.url) {
+      const uploadedUrl = data.media?.url ?? data.url;
+      if (!res.ok || !data.ok || !uploadedUrl) {
         setFeedback({
           type: "error",
           text: data.error ?? "Gagal mengunggah foto cover.",
         });
       } else {
-        setHeroConfig((prev) => ({ ...prev, imageUrl: data.url! }));
+        setHeroConfig((prev) => ({ ...prev, imageUrl: uploadedUrl }));
         setFeedback({
           type: "success",
           text: "Foto cover diperbarui di pratinjau. Klik 'Terapkan' untuk memublikasikan.",

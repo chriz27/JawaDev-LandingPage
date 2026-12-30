@@ -134,6 +134,17 @@ export default async function ArticleReadPage({
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
         <article className="lg:col-span-8">
           <Card className="p-6 sm:p-8">
+            {article.thumbnailUrl ? (
+              <figure className="mb-6 overflow-hidden rounded-[16px] border border-outline-variant/70 bg-surface-low">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={article.thumbnailUrl}
+                  alt={`Sampul ${article.title}`}
+                  className="max-h-[460px] w-full object-cover"
+                />
+              </figure>
+            ) : null}
+
             <ArticleBody html={html} />
 
             {tags.length > 0 ? (
