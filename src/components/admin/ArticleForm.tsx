@@ -522,6 +522,31 @@ export function ArticleForm({
                 </svg>
               </button>
             </div>
+            {form.thumbnailUrl.trim() ? (
+              <div className="mt-2 overflow-hidden rounded-[12px] border border-outline-variant/80 bg-surface-low">
+                <div className="relative aspect-[16/10] w-full max-w-[320px] overflow-hidden bg-surface-card">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={form.thumbnailUrl.trim()}
+                    alt="Pratinjau Thumbnail Artikel"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-2 border-t border-outline-variant/60 px-2.5 py-1.5 text-[11px] text-on-surface-variant">
+                  <span className="truncate font-code">
+                    Pratinjau Thumbnail (16:10)
+                  </span>
+                  <a
+                    href={form.thumbnailUrl.trim()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="shrink-0 font-semibold text-secondary hover:underline"
+                  >
+                    Buka ↗
+                  </a>
+                </div>
+              </div>
+            ) : null}
           </div>
         </div>
 

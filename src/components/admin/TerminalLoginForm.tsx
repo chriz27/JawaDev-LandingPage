@@ -19,12 +19,29 @@ import {
 interface TerminalLoginFormProps {
   databaseConfigured: boolean;
   googleSsoAvailable?: boolean;
+  googleOneTapClientId?: string;
   githubSsoAvailable?: boolean;
   initialSsoError?: string;
 }
 
 declare global {
   interface Window {
+    google?: {
+      accounts?: {
+        id?: {
+          initialize: (config: {
+            client_id: string;
+            callback: (response: { credential?: string }) => void;
+            auto_select?: boolean;
+            cancel_on_tap_outside?: boolean;
+            use_fedcm_for_prompt?: boolean;
+            itp_support?: boolean;
+          }) => void;
+          prompt: () => void;
+          cancel: () => void;
+        };
+      };
+    };
     grecaptcha?: {
       ready: (cb: () => void) => void;
       render: (
@@ -168,6 +185,7 @@ function buildProgressBar(percent: number): string {
 export function TerminalLoginForm({
   databaseConfigured,
   googleSsoAvailable = false,
+  googleOneTapClientId,
   githubSsoAvailable = false,
   initialSsoError,
 }: TerminalLoginFormProps) {
@@ -207,6 +225,144 @@ export function TerminalLoginForm({
   const [loggedInUser, setLoggedInUser] = useState<string | null>(null);
   const [spinnerIdx, setSpinnerIdx] = useState(0);
   const [progressPct, setProgressPct] = useState(0);
+  const oneTapInitializedRef = useRef(false);
+
+  // Google One Tap (GIS): otomatis tampil saat Google OAuth aktif di Pengaturan Situs
+  useEffect(() => {
+    if (
+      !databaseConfigured ||
+      !googleSsoAvailable ||
+      !googleOneTapClientId ||
+      oneTapInitializedRef.current
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+
+    async function handleOneTapCredential(response: { credential?: string }) {
+      const credential = response.credential?.trim();
+      if (!credential) return;
+
+      setStep("verifying");
+      setProgressPct(25);
+      setLogs([
+        {
+          id: Date.now(),
+          tag: "SSO",
+          tagClass: "text-[#93C5FD]",
+          text: "Memverifikasi token Google One Tap dengan server...",
+        },
+      ]);
+
+      try {
+        const res = await fetch("/api/admin/auth/oauth/google/one-tap", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ credential }),
+        });
+        let data: {
+          ok?: boolean;
+          error?: string;
+          user?: { username: string };
+        } = {};
+        try {
+          data = (await res.json()) as typeof data;
+        } catch {
+          data = { error: `Respons tidak valid (HTTP ${res.status}).` };
+        }
+
+        if (!res.ok || !data.ok) {
+          setStep("username");
+          setLogs([
+            {
+              id: Date.now(),
+              tag: "ERR",
+              tagClass: "text-[#FCA5A5]",
+              text:
+                data.error ??
+                "Login Google One Tap ditolak. Pastikan email Google sudah ditautkan di Profil Admin.",
+            },
+          ]);
+          return;
+        }
+
+        const uname = data.user?.username ?? "admin";
+        setLoggedInUser(uname);
+        setProgressPct(100);
+        setStep("success");
+        setLogs([
+          {
+            id: Date.now(),
+            tag: "OK",
+            tagClass: "text-[#6EE7B7]",
+            text: `Login Google One Tap berhasil (@${uname}). Mengalihkan ke CMS...`,
+          },
+        ]);
+        router.push("/admin");
+        router.refresh();
+      } catch {
+        setStep("username");
+        setLogs([
+          {
+            id: Date.now(),
+            tag: "ERR",
+            tagClass: "text-[#FCA5A5]",
+            text: "Gagal terhubung ke server saat memverifikasi Google One Tap.",
+          },
+        ]);
+      }
+    }
+
+    function initOneTap() {
+      if (cancelled || oneTapInitializedRef.current) return;
+      const gsi = window.google?.accounts?.id;
+      if (!gsi || !googleOneTapClientId) return;
+      oneTapInitializedRef.current = true;
+      try {
+        gsi.initialize({
+          client_id: googleOneTapClientId,
+          callback: (resp) => {
+            void handleOneTapCredential(resp);
+          },
+          auto_select: false,
+          cancel_on_tap_outside: true,
+          use_fedcm_for_prompt: true,
+          itp_support: true,
+        });
+        gsi.prompt();
+      } catch {
+        // Abaikan jika browser memblokir prompt One Tap
+      }
+    }
+
+    if (window.google?.accounts?.id) {
+      initOneTap();
+    } else {
+      const existing = document.querySelector<HTMLScriptElement>(
+        'script[src="https://accounts.google.com/gsi/client"]'
+      );
+      if (existing) {
+        existing.addEventListener("load", initOneTap, { once: true });
+      } else {
+        const script = document.createElement("script");
+        script.src = "https://accounts.google.com/gsi/client";
+        script.async = true;
+        script.defer = true;
+        script.onload = initOneTap;
+        document.head.appendChild(script);
+      }
+    }
+
+    return () => {
+      cancelled = true;
+      try {
+        window.google?.accounts?.id?.cancel();
+      } catch {
+        // ignore
+      }
+    };
+  }, [databaseConfigured, googleSsoAvailable, googleOneTapClientId, router]);
   const [logs, setLogs] = useState<LogLine[]>(() =>
     initialSsoError
       ? [

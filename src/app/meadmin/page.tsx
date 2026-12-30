@@ -39,6 +39,9 @@ export default async function MeAdminLoginPage({
       <TerminalLoginForm
         databaseConfigured={Boolean(appEnv.DATABASE_URL)}
         googleSsoAvailable={googleSsoAvailable}
+        googleOneTapClientId={
+          googleSsoAvailable ? integrations.googleOauth.clientId : undefined
+        }
         githubSsoAvailable={githubSsoAvailable}
         initialSsoError={params.sso_error?.trim() || undefined}
       />
