@@ -479,6 +479,27 @@ export function AdminShellClient({
           </div>
         </header>
 
+        {/* Mobile Action Bar: tampilkan tombol aksi halaman (mis. + Tambah Proyek / + Tambah Artikel) di layar HP */}
+        {headerAction ? (
+          <div className="border-b border-outline-variant/60 bg-surface-low/70 px-4 py-3 md:hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <h1 className="truncate font-heading text-base font-bold text-primary">
+                  {title}
+                </h1>
+                {badge ? (
+                  <span className="shrink-0 rounded-full bg-[var(--status-release-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--status-release)] dark:bg-teal-950/60 dark:text-teal-300">
+                    {badge}
+                  </span>
+                ) : null}
+              </div>
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                {headerAction}
+              </div>
+            </div>
+          </div>
+        ) : null}
+
         {/* Page Content */}
         <main className="flex-1 p-4 sm:p-6">{children}</main>
 
