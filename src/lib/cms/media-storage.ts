@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import fs from "fs/promises";
 import path from "path";
+import { put } from "@vercel/blob";
 import { appEnv } from "@/lib/env";
 
 const ALLOWED_IMAGE_MIME_TO_EXT: Record<string, string> = {
@@ -120,6 +121,45 @@ export function validateMediaFile(params: {
   return { valid: true, extension };
 }
 
+export function getStorageHealthStatus(): {
+  driver: string;
+  configured: boolean;
+  note: string;
+} {
+  const driver = appEnv.MEDIA_STORAGE_DRIVER;
+  if (driver === "vercel_blob") {
+    const ok = Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim());
+    return {
+      driver,
+      configured: ok,
+      note: ok
+        ? "Vercel Blob siap (BLOB_READ_WRITE_TOKEN terdeteksi)."
+        : "BLOB_READ_WRITE_TOKEN belum terpasang — hubungkan Blob Store (Public) di Vercel Dashboard → Storage.",
+    };
+  }
+  if (driver === "supabase") {
+    const ok = Boolean(
+      process.env.SUPABASE_URL?.trim() &&
+        process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
+    );
+    return {
+      driver,
+      configured: ok,
+      note: ok
+        ? "Supabase Storage siap."
+        : "SUPABASE_URL atau SUPABASE_SERVICE_ROLE_KEY belum diatur.",
+    };
+  }
+  const isProd = process.env.NODE_ENV === "production";
+  return {
+    driver,
+    configured: !isProd,
+    note: isProd
+      ? "Driver 'local' tidak didukung di Vercel production — ganti MEDIA_STORAGE_DRIVER ke 'vercel_blob' atau 'supabase'."
+      : "Penyimpanan lokal aktif (development).",
+  };
+}
+
 export async function saveMediaFile(params: {
   buffer: Buffer;
   mimeType: string;
@@ -129,32 +169,22 @@ export async function saveMediaFile(params: {
   const driver = appEnv.MEDIA_STORAGE_DRIVER;
 
   if (driver === "vercel_blob") {
-    const token = process.env.BLOB_READ_WRITE_TOKEN;
+    const token = process.env.BLOB_READ_WRITE_TOKEN?.trim();
     if (!token) {
       throw new Error(
         "BLOB_READ_WRITE_TOKEN belum diatur untuk driver vercel_blob."
       );
     }
-    const res = await fetch(
-      `https://blob.vercel-storage.com/jawadev/${safeFileName}`,
-      {
-        method: "PUT",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": params.mimeType,
-          "x-api-version": "7",
-        },
-        body: new Uint8Array(params.buffer),
-      }
-    );
-    if (!res.ok) {
-      throw new Error("Gagal mengunggah gambar ke Vercel Blob.");
-    }
-    const data = (await res.json()) as { url: string; pathname?: string };
+    const blob = await put(`jawadev/${safeFileName}`, params.buffer, {
+      access: "public",
+      contentType: params.mimeType,
+      token,
+      addRandomSuffix: false,
+    });
     return {
       driver: "vercel_blob",
-      path: data.pathname ?? `jawadev/${safeFileName}`,
-      url: data.url,
+      path: blob.pathname || `jawadev/${safeFileName}`,
+      url: blob.url,
     };
   }
 

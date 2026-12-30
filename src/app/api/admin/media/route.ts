@@ -97,9 +97,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, media: record }, { status: 201 });
   } catch (err) {
     console.error("[media_upload] error:", err);
-    return NextResponse.json(
-      { error: "Gagal menyimpan media. Periksa konfigurasi penyimpanan media." },
-      { status: 500 }
-    );
+    const raw = err instanceof Error ? err.message : "";
+    let userMsg =
+      "Gagal menyimpan media. Periksa konfigurasi penyimpanan media (Vercel Blob / Supabase Storage).";
+    if (raw.includes("BLOB_READ_WRITE_TOKEN")) {
+      userMsg =
+        "BLOB_READ_WRITE_TOKEN belum terpasang di Vercel. Hubungkan Vercel Blob Store (Public) di Vercel Dashboard → Storage lalu Redeploy.";
+    } else if (/private store|access.*public/i.test(raw)) {
+      userMsg =
+        "Vercel Blob Store Anda bertipe Private. Buat atau gunakan Blob Store bertipe Public agar gambar bisa ditampilkan di website.";
+    } else if (raw.includes("SUPABASE_URL")) {
+      userMsg =
+        "SUPABASE_URL atau SUPABASE_SERVICE_ROLE_KEY belum diatur di Environment Variables.";
+    }
+    return NextResponse.json({ error: userMsg }, { status: 500 });
   }
 }
